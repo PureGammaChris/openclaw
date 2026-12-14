@@ -110,6 +110,7 @@ type SingleProviderPluginCatalogOptions =
   | {
       run: ProviderPluginCatalog["run"];
       staticRun?: ProviderPluginCatalog["run"];
+      getUnlistedConfiguredModelIds?: ProviderPluginCatalog["getUnlistedConfiguredModelIds"];
       order?: ProviderPluginCatalog["order"];
       buildProvider?: never;
       buildStaticProvider?: never;
@@ -307,11 +308,13 @@ export function defineSingleProviderPluginEntry(options: SingleProviderPluginOpt
             catalog: options.manifest?.modelCatalog?.providers?.[providerId],
           });
         let catalog: ProviderPluginCatalog;
-        if ("run" in provider.catalog) {
-          const catalogRun = provider.catalog.run;
+        if (provider.catalog.run) {
           catalog = {
             order: provider.catalog.order ?? "simple",
-            run: catalogRun!,
+            run: provider.catalog.run,
+            ...(provider.catalog.getUnlistedConfiguredModelIds
+              ? { getUnlistedConfiguredModelIds: provider.catalog.getUnlistedConfiguredModelIds }
+              : {}),
           };
         } else {
           const catalogProviderIds = new Set(

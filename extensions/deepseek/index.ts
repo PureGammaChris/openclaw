@@ -6,6 +6,7 @@ import {
   fetchDeepSeekUsage,
   resolveProviderUsageApiKeyAuth,
 } from "openclaw/plugin-sdk/provider-usage";
+import { getUnlistedDeepSeekModelIds } from "./model-listing.js";
 import { isDeepSeekV4ModelId } from "./models.js";
 import { applyDeepSeekConfig } from "./onboard.js";
 import manifest from "./openclaw.plugin.json" with { type: "json" };
@@ -29,6 +30,7 @@ export default defineSingleProviderPluginEntry({
     docsPath: "/providers/deepseek",
     manifestAuth: { applyConfig: applyDeepSeekConfig },
     catalog: {
+      getUnlistedConfiguredModelIds: getUnlistedDeepSeekModelIds,
       run: async (ctx) => {
         const { buildOpenAICompatibleProviderCatalog } =
           await import("openclaw/plugin-sdk/provider-catalog-live-runtime");

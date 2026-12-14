@@ -166,6 +166,17 @@ it("lets custom catalog hooks pass captured defaults to their own builder", asyn
   });
 });
 
+it("forwards a custom ID matcher to live discovery only", () => {
+  const run = async () => null;
+  const getUnlistedConfiguredModelIds = vi.fn(() => []);
+  const { providers } = captureRegistration(
+    createEntry({ catalog: { run, staticRun: run, getUnlistedConfiguredModelIds } }),
+  );
+  expect(providers[0]?.catalog?.getUnlistedConfiguredModelIds).toBe(getUnlistedConfiguredModelIds);
+  expect(providers[0]?.staticCatalog?.getUnlistedConfiguredModelIds).toBeUndefined();
+  expect(getUnlistedConfiguredModelIds).not.toHaveBeenCalled();
+});
+
 it("keeps static catalog registration independent of live discovery", async () => {
   const liveCatalog = { provider: { baseUrl: "https://live.test/v1", models: [] } };
   const buildLiveCatalog = vi.fn(async () => liveCatalog);

@@ -144,6 +144,40 @@ it("retains strict authenticated discovery and metadata with captured defaults",
   expect(release).toHaveBeenCalledOnce();
 });
 
+it("recognizes official Flash aliases without adding them to the account listing", async () => {
+  const provider = await registerSingleProviderPlugin(deepseekPlugin);
+  const missing = expectDefined(provider.catalog?.getUnlistedConfiguredModelIds, "model ID check");
+  const baseUrl = "https://api.deepseek.com";
+  const proxy = "https://gateway.example/v1";
+  const alias = "deepseek-v4-flash";
+  const vision = "deepseek-v4-flash-vision-exp";
+  const refs = [
+    { provider: "deepseek", modelId: alias },
+    { provider: "deepseek", modelId: vision, baseUrl: `${baseUrl}/v1/` },
+    { provider: "deepseek", modelId: "deepseek-v4-pro" },
+    { provider: "deepseek", modelId: "deepseek-chat" },
+    { provider: "deepseek", modelId: "custom", baseUrl: proxy },
+  ];
+  const modelIds = Object.freeze(["deepseek-flash"]);
+  expect(missing({ baseUrl, modelIds }, refs)).toEqual(["deepseek-v4-pro", "deepseek-chat"]);
+  expect(missing({ baseUrl, modelIds: [] }, refs)).toEqual([
+    alias,
+    vision,
+    "deepseek-v4-pro",
+    "deepseek-chat",
+  ]);
+  expect(missing({ baseUrl: proxy, modelIds }, refs)).toEqual([
+    alias,
+    "deepseek-v4-pro",
+    "deepseek-chat",
+    "custom",
+  ]);
+  expect(
+    missing({ baseUrl, modelIds: [alias] }, [{ provider: "deepseek", modelId: "deepseek-flash" }]),
+  ).toEqual(["deepseek-flash"]);
+  expect(catalogFetch).not.toHaveBeenCalled();
+});
+
 it("does not discover outside its provider scope or without credentials", async () => {
   const provider = await registerSingleProviderPlugin(deepseekPlugin);
   const ctx = catalogContext();

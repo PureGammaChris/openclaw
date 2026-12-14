@@ -103,8 +103,16 @@ tokens, and $0.044 per million cached input tokens; its off-peak rates are also 
 DeepSeek still accepts
 `deepseek-v4-flash` and `deepseek-v4-flash-vision-exp`, routes them to V4.1 Flash,
 and bills them at current Flash rates. Both aliases use the same prices and image
-capabilities in OpenClaw. Existing explicit selections remain valid. Exact older
-bundled pricing snapshots are refreshed; custom prices and token limits are preserved.
+capabilities in OpenClaw. Existing explicit selections remain valid.
+
+When the official API lists `deepseek-flash`, OpenClaw treats both legacy names
+as known when checking your configuration for missing models. The check covers
+the official base URL with or without `/v1`. It leaves your selected ID and the
+account's model list intact. An empty list still flags missing models, and
+third-party endpoints use exact IDs.
+
+OpenClaw refreshes exact matches for earlier bundled pricing snapshots and
+keeps custom prices and token limits.
 DeepSeek can change rates; its
 [Models & Pricing](https://api-docs.deepseek.com/quick_start/pricing/) page is
 authoritative for billing.
