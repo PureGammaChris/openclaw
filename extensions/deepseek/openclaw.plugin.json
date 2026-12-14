@@ -108,7 +108,7 @@
           },
           {
             "id": "deepseek-flash",
-            "name": "DeepSeek V4.1 Flash",
+            "name": "DeepSeek V4.1 Flash 1214",
             "reasoning": true,
             "thinkingLevelMap": { "xhigh": "high", "max": "max" },
             "input": ["text", "image"],

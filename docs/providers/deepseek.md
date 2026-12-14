@@ -15,6 +15,8 @@ read_when:
 | API      | OpenAI-compatible          |
 | Base URL | `https://api.deepseek.com` |
 
+The [December 14 release](https://api-docs.deepseek.com/updates/) serves DeepSeek V4.1 Flash 1214 through `deepseek/deepseek-flash`. The official API alias follows the latest Flash release. Third-party endpoints may serve different weights. Image input alone does not grant desktop control.
+
 ## Install plugin
 
 Install the official plugin:
@@ -82,7 +84,7 @@ available to that process (for example, in `~/.openclaw/.env` or via
 
 | Model ref                               | Name                                      | Input       | Context   | Max output | Notes                      |
 | --------------------------------------- | ----------------------------------------- | ----------- | --------- | ---------- | -------------------------- |
-| `deepseek/deepseek-flash`               | DeepSeek V4.1 Flash                       | text, image | 1,000,000 | 384,000    | Main Flash model           |
+| `deepseek/deepseek-flash`               | DeepSeek V4.1 Flash 1214                  | text, image | 1,000,000 | 384,000    | Main Flash model           |
 | `deepseek/deepseek-v4-flash`            | DeepSeek V4.1 Flash (Legacy Alias)        | text, image | 1,000,000 | 384,000    | Legacy alias of V4.1 Flash |
 | `deepseek/deepseek-v4-pro`              | DeepSeek V4 Pro                           | text        | 1,000,000 | 384,000    | Onboarding default         |
 | `deepseek/deepseek-v4-flash-vision-exp` | DeepSeek V4.1 Flash (Legacy Vision Alias) | text, image | 1,000,000 | 384,000    | Legacy alias of V4.1 Flash |
@@ -161,22 +163,21 @@ To run only the DeepSeek V4 direct-model checks from the modern model live suite
 
 ```bash
 OPENCLAW_LIVE_PROVIDERS=deepseek \
-OPENCLAW_LIVE_MODELS="deepseek/deepseek-v4-flash,deepseek/deepseek-v4-pro" \
+OPENCLAW_LIVE_MODELS="deepseek/deepseek-flash,deepseek/deepseek-v4-pro" \
 pnpm test:live src/agents/models.profiles.live.test.ts
 ```
 
 Verifies both V4 models complete and that thinking/tool follow-up turns
 preserve the replay payload DeepSeek requires.
 
-To check the legacy Flash vision alias with the same `DEEPSEEK_API_KEY`:
+To check Flash 1214 with the same `DEEPSEEK_API_KEY`, run the following command. Set the model to `deepseek-v4-flash-vision-exp` to exercise the legacy alias.
 
 ```bash
-OPENCLAW_LIVE_DEEPSEEK_MODEL=deepseek-v4-flash-vision-exp \
+OPENCLAW_LIVE_DEEPSEEK_MODEL=deepseek-flash \
 pnpm test:live extensions/deepseek/deepseek.live.test.ts
 ```
 
-This runs text, generated-image recognition, and thinking replay checks against
-the selected model.
+This runs text and thinking replay checks. The image recognition check runs for models that advertise image input.
 
 ## Config example
 

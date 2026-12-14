@@ -15,7 +15,7 @@ import { buildDeepSeekProvider } from "./provider-catalog.js";
 import { createDeepSeekV4ThinkingWrapper } from "./stream.js";
 
 const DEEPSEEK_KEY = process.env.DEEPSEEK_API_KEY ?? "";
-const DEEPSEEK_LIVE_MODEL = process.env.OPENCLAW_LIVE_DEEPSEEK_MODEL?.trim() || "deepseek-v4-flash";
+const DEEPSEEK_LIVE_MODEL = process.env.OPENCLAW_LIVE_DEEPSEEK_MODEL?.trim() || "deepseek-flash";
 const LIVE = isLiveTestEnabled(["DEEPSEEK_LIVE_TEST"]);
 
 const describeLive = LIVE && DEEPSEEK_KEY ? describe : describe.skip;
@@ -66,7 +66,7 @@ describeLive("deepseek plugin live", () => {
     expect(text.length).toBeGreaterThan(0);
   }, 60_000);
 
-  it.runIf(DEEPSEEK_LIVE_MODEL === "deepseek-v4-flash-vision-exp")(
+  it.runIf(LIVE && Boolean(DEEPSEEK_KEY) && resolveDeepSeekLiveModel().input.includes("image"))(
     "recognizes image content through the selected vision model",
     async () => {
       const model = resolveDeepSeekLiveModel();
