@@ -155,6 +155,13 @@ multi-turn tool use works on `deepseek/deepseek-flash`, `deepseek/deepseek-v4-fl
 OpenAI-compatible provider (no native `reasoning_content`) or from a plain
 assistant message. No `/new` required after switching providers mid-session.
 
+On the official API, Flash 1214 and both legacy Flash aliases can also replay
+stored turns that use `reasoning` or `reasoning_text`. OpenClaw sends the first
+nonempty value from `reasoning_content`, `reasoning`, and `reasoning_text` as
+`reasoning_content` and keeps the tool call paired with its result. This works
+even when the model entry inherits its replay settings from the endpoint.
+Custom endpoints keep their configured replay format.
+
 When thinking is disabled (including the UI **None** selection), OpenClaw
 sends `thinking: { type: "disabled" }` and strips replayed `reasoning_content`
 from outgoing history, keeping the session on the non-thinking DeepSeek path.

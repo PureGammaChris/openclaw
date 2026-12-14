@@ -35,6 +35,48 @@ describe("Chat Completions historical tools", () => {
     description: "Get forecast",
     parameters: { type: "object" },
   };
+  it.each(["direct", "managed"] as const)(
+    "retains Flash reasoning alongside the matching tool result on /v1 (%s)",
+    (mode) => {
+      const model = {
+        ...nativeDeepSeekModel,
+        id: "deepseek-flash",
+        baseUrl: "https://api.deepseek.com/v1",
+      };
+      const request = buildOpenAICompletionsRequest(
+        model,
+        {
+          tools: [replayTool],
+          messages: [
+            { role: "user", content: "Check the weather.", timestamp: 1 },
+            {
+              role: "assistant",
+              api: model.api,
+              provider: model.provider,
+              model: model.id,
+              content: [
+                { type: "thinking", thinking: "Check forecast.", thinkingSignature: "reasoning" },
+                { type: "toolCall", id: "call_1", name: replayTool.name, arguments: {} },
+              ],
+              usage: createZeroUsage(),
+              stopReason: "toolUse",
+              timestamp: 2,
+            },
+            makeTextToolResult("call_1", replayTool.name, "Sunny", false, 3),
+          ],
+        },
+        undefined,
+        mode === "direct"
+          ? { mode, compat: resolveOpenAICompletionsCompat(model), cacheRetention: "none" }
+          : { mode },
+      );
+      expect(request.messages.slice(1)).toMatchObject([
+        { role: "assistant", reasoning_content: "Check forecast.", tool_calls: [{ id: "call_1" }] },
+        { role: "tool", tool_call_id: "call_1", content: "Sunny" },
+      ]);
+      expect(request.messages[1]).not.toHaveProperty("reasoning");
+    },
+  );
   it("keeps a marked call and result native without advertising the retired tool", () => {
     const model = makeCompletionsModel({ baseUrl: "http://127.0.0.1:8080/v1", reasoning: false });
     const move = {
@@ -260,6 +302,28 @@ describe("Chat Completions historical tools", () => {
 });
 
 describe("buildOpenAICompletionsParams sanitizes reasoning replay fields", () => {
+  it.each([
+    ["deepseek-flash", "reasoning_text"],
+    ["deepseek-v4-flash", "reasoning"],
+    ["deepseek-v4-flash-vision-exp", "reasoning_text"],
+  ])("normalizes %s history when the native endpoint supplies the replay policy", (id, field) => {
+    const model = { ...nativeDeepSeekModel, id };
+    const assistant = getAssistantMessage(buildReplayParams(model, field));
+    expect(assistant.reasoning_content).toBe("Need to answer politely.");
+    expect(assistant).not.toHaveProperty(field);
+    expect(assistant.content).toBe("Hello!");
+  });
+
+  it.each([
+    { baseUrl: "https://proxy.example/v1" },
+    { compat: { requiresReasoningContentOnAssistantMessages: false } },
+  ])("respects custom Flash replay settings %j", (overrides) => {
+    const model = { ...nativeDeepSeekModel, id: "deepseek-flash", ...overrides };
+    const assistant = getAssistantMessage(buildReplayParams(model, "reasoning_text"));
+    expect(assistant.reasoning_text).toBe("Need to answer politely.");
+    expect(assistant).not.toHaveProperty("reasoning_content");
+  });
+
   it.each([
     ["native reasoning", "native reasoning"],
     ["", "streamed reasoning"],

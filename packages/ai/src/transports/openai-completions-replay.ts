@@ -1,4 +1,3 @@
-import type { Model } from "@openclaw/llm-core";
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions.js";
 import { isGoogleGemini3ThinkingLevelModel } from "../internal/google-model-family.js";
 import type { ProviderContext } from "../provider-types.js";
@@ -11,16 +10,6 @@ import {
   GEMINI_THOUGHT_SIGNATURE_VALIDATOR_SKIP,
   type OpenAIModeModel,
 } from "./openai-transport-shared.js";
-
-function isGoogleOpenAICompatModel(model: OpenAIModeModel): boolean {
-  const endpointClass = detectOpenAICompletionsCompat(model as Model<"openai-completions">)
-    .capabilities.endpointClass;
-  return (
-    model.provider === "google" ||
-    endpointClass === "google-generative-ai" ||
-    endpointClass === "google-vertex"
-  );
-}
 
 const GOOGLE_COMPAT_THOUGHT_SIGNATURE_ELLIPSIS_RE = /[\u2026]|\.\.\./;
 const GOOGLE_COMPAT_THOUGHT_SIGNATURE_BASE64_RE = /^[A-Za-z0-9+/=]+$/;
@@ -36,8 +25,12 @@ function injectToolCallThoughtSignatures(
   outgoingMessages: ChatCompletionMessageParam[],
   context: ProviderContext,
   model: OpenAIModeModel,
+  endpointClass: string,
 ): void {
-  const google = isGoogleOpenAICompatModel(model);
+  const google =
+    model.provider === "google" ||
+    endpointClass === "google-generative-ai" ||
+    endpointClass === "google-vertex";
   const sigById = new Map<string, string>();
   const fallbackSig =
     google && isGoogleGemini3ThinkingLevelModel(model.id)
@@ -151,8 +144,13 @@ export function applyCompletionsReplay(
     requiresReasoningContentOnAssistantMessages: boolean;
     thinkingFormat: string;
   },
+  endpointClass = detectOpenAICompletionsCompat(model).capabilities.endpointClass,
 ): void {
-  injectToolCallThoughtSignatures(outgoingMessages, context, model);
+  injectToolCallThoughtSignatures(outgoingMessages, context, model, endpointClass);
+  // Native DeepSeek models can inherit the replay contract without a catalog compat row.
+  const requiresReasoningContent =
+    model.compat?.requiresReasoningContentOnAssistantMessages ??
+    (endpointClass === "deepseek-native" && compat.requiresReasoningContentOnAssistantMessages);
   const preserveOpenRouterReasoning =
     compat.thinkingFormat === "openrouter" && shouldPreserveOpenRouterReasoningReplay(model);
   const preserveReasoningContent =
@@ -171,8 +169,6 @@ export function applyCompletionsReplay(
       sanitizeOpenRouterReasoningReplayFields(message);
     } else {
       const record: ReasoningReplayMessage = message;
-      const requiresReasoningContent =
-        model.compat?.requiresReasoningContentOnAssistantMessages === true;
       if (preserveReasoningContent && requiresReasoningContent) {
         for (const field of ["reasoning_content", "reasoning", "reasoning_text"] as const) {
           if (typeof record[field] === "string" && record[field].length > 0) {
